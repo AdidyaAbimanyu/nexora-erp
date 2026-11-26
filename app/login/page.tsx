@@ -1,9 +1,11 @@
-
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { redirectIfAuthenticated } from "@/lib/supabase/auth";
 import LoginForm from "./login-form";
 
 async function LoginPageContent() {
+  await connection();
+
   await redirectIfAuthenticated();
 
   return <LoginForm />;
