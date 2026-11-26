@@ -7,6 +7,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { sql } from "drizzle-orm";
+import { users } from "./users";
 
 export const organizations = pgTable(
   "organizations",
@@ -20,6 +21,12 @@ export const organizations = pgTable(
     status: varchar("status", { length: 20 })
       .notNull()
       .default("active"),
+
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id, {
+        onDelete: "restrict",
+      }),
 
     createdAt: timestamp("created_at", {
       withTimezone: true,

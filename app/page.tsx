@@ -73,7 +73,7 @@ function ArrowIcon() {
 
 function DashboardPreview() {
   return (
-    <div className="relative mx-auto w-full max-w-[590px]">
+    <div className="relative mx-auto w-full max-w-147.5">
       <div className="absolute -inset-5 rounded-[32px] bg-indigo-500/15 blur-3xl" />
 
       <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#111827] shadow-2xl shadow-black/40">
@@ -95,7 +95,7 @@ function DashboardPreview() {
           </div>
         </div>
 
-        <div className="flex min-h-[330px]">
+        <div className="flex min-h-82.5">
           <aside className="hidden w-36 shrink-0 border-r border-white/10 p-4 sm:block">
             <p className="mb-4 text-[9px] font-semibold uppercase tracking-widest text-slate-500">
               Workspace
@@ -135,7 +135,7 @@ function DashboardPreview() {
               ].map(([label, value, detail]) => (
                 <div
                   key={label}
-                  className="rounded-xl border border-white/10 bg-white/[0.03] p-3"
+                  className="rounded-xl border border-white/10 bg-white/3 p-3"
                 >
                   <p className="text-[9px] text-slate-400">{label}</p>
                   <p className="mt-2 text-xl font-semibold text-white">
@@ -146,7 +146,7 @@ function DashboardPreview() {
               ))}
             </div>
 
-            <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <div className="mt-4 rounded-xl border border-white/10 bg-white/3 p-4">
               <div className="mb-4 flex items-center justify-between">
                 <p className="text-xs font-medium text-white">
                   Operational Performance
@@ -163,7 +163,7 @@ function DashboardPreview() {
                       style={{ height: "100%" }}
                     >
                       <div
-                        className="w-full rounded-t-sm bg-gradient-to-t from-indigo-700 to-indigo-400 opacity-90"
+                        className="w-full rounded-t-sm bg-linear-to-t from-indigo-700 to-indigo-400 opacity-90"
                         style={{ height: `${height}%` }}
                       />
                     </div>
@@ -235,7 +235,7 @@ export default function Home() {
         id="platform"
         className="relative px-6 pb-28 pt-24 lg:px-8 lg:pb-36 lg:pt-32"
       >
-        <div className="pointer-events-none absolute left-1/2 top-0 h-[500px] w-[700px] -translate-x-1/2 rounded-full bg-indigo-600/10 blur-[130px]" />
+        <div className="pointer-events-none absolute left-1/2 top-0 h-1257w-175anslate-x-1/2 rounded-full bg-indigo-600/10 blur-[130px]" />
 
         <div className="relative mx-auto grid max-w-7xl items-center gap-16 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
@@ -249,7 +249,7 @@ export default function Home() {
             <h1 className="max-w-xl text-5xl font-semibold leading-[1.12] tracking-tight sm:text-6xl lg:text-[68px]">
               One Platform.
               <br />
-              <span className="bg-gradient-to-r from-indigo-400 to-violet-300 bg-clip-text text-transparent">
+              <span className="bg-linear-to-r from-indigo-400 to-violet-300 bg-clip-text text-transparent">
                 Total Control.
               </span>
             </h1>
@@ -305,7 +305,7 @@ export default function Home() {
       </section>
 
       {/* Stats */}
-      <section className="border-y border-white/[0.07] bg-white/[0.02]">
+      <section className="border-y border-white/[0.07] bg-white/2">
         <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-6 py-10 sm:grid-cols-3 lg:px-8">
           {stats.map((stat) => (
             <div
@@ -345,7 +345,7 @@ export default function Home() {
             {features.map((feature) => (
               <div
                 key={feature.number}
-                className="group rounded-2xl border border-white/[0.08] bg-white/[0.025] p-7 transition duration-300 hover:-translate-y-1 hover:border-indigo-400/30 hover:bg-indigo-500/[0.04]"
+                className="group rounded-2xl border border-white/8 bg-white/2.5 p-7 transition duration-300 hover:-translate-y-1 hover:border-indigo-400/30 hover:bg-indigo-500/4"
               >
                 <div className="flex items-center justify-between">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-400/20 bg-indigo-500/10 text-xl text-indigo-300">
@@ -409,7 +409,7 @@ export default function Home() {
             ].map(([number, title, description]) => (
               <div
                 key={number}
-                className="rounded-xl border border-white/10 bg-white/[0.025] p-6"
+                className="rounded-xl border border-white/10 bg-white/2.5 p-6"
               >
                 <p className="text-xs font-medium text-indigo-400">{number}</p>
                 <h3 className="mt-4 text-sm font-semibold text-white">
@@ -426,7 +426,7 @@ export default function Home() {
 
       {/* CTA */}
       <section className="px-6 py-28 lg:px-8">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl border border-indigo-400/20 bg-gradient-to-br from-indigo-600/20 via-[#171d35] to-[#111827] px-7 py-16 text-center sm:px-12">
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl border border-indigo-400/20 bg-linear-to-br from-indigo-600/20 via-[#171d35] to-[#111827] px-7 py-16 text-center sm:px-12">
           <div className="pointer-events-none absolute left-1/2 top-0 h-64 w-96 -translate-x-1/2 rounded-full bg-indigo-500/20 blur-[100px]" />
 
           <div className="relative">
