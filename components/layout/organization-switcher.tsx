@@ -3,7 +3,12 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Building2, ChevronDown, Check } from "lucide-react";
+import {
+  Building2,
+  ChevronDown,
+  Check,
+  Plus,
+} from "lucide-react";
 
 type Organization = {
   id: string;
@@ -41,6 +46,7 @@ export default function OrganizationSwitcher({
               <p className="truncate text-sm font-medium text-white">
                 {selectedOrganization.name}
               </p>
+
               <p className="text-xs text-slate-500">
                 {organizations.length} Organization
                 {organizations.length > 1 ? "s" : ""}
@@ -48,38 +54,47 @@ export default function OrganizationSwitcher({
             </div>
           </div>
 
-          {organizations.length > 1 && (
-            <ChevronDown
-              size={16}
-              className="shrink-0 text-slate-400 transition-transform group-open:rotate-180"
-            />
-          )}
+          <ChevronDown
+            size={16}
+            className="shrink-0 text-slate-400 transition-transform group-open:rotate-180"
+          />
         </summary>
 
-        {organizations.length > 1 && (
-          <div className="absolute left-4 right-4 top-full z-50 mt-2 rounded-lg border border-slate-700 bg-slate-800 p-2 shadow-xl">
-            {organizations.map((organization) => {
-              const isSelected =
-                organization.id === selectedOrganization.id;
+        <div className="absolute left-4 right-4 top-full z-50 mt-2 rounded-lg border border-slate-700 bg-slate-800 p-2 shadow-xl">
+          {organizations.map((organization) => {
+            const isSelected =
+              organization.id === selectedOrganization.id;
 
-              return (
-                <Link
-                  key={organization.id}
-                  href={`/dashboard?organization=${organization.id}`}
-                  className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm text-slate-300 transition hover:bg-slate-700 hover:text-white"
-                >
-                  <span className="truncate">
-                    {organization.name}
-                  </span>
+            return (
+              <Link
+                key={organization.id}
+                href={`/dashboard?organization=${organization.id}`}
+                className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm text-slate-300 transition hover:bg-slate-700 hover:text-white"
+              >
+                <span className="truncate">
+                  {organization.name}
+                </span>
 
-                  {isSelected && (
-                    <Check size={16} className="shrink-0 text-indigo-400" />
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-        )}
+                {isSelected && (
+                  <Check
+                    size={16}
+                    className="shrink-0 text-indigo-400"
+                  />
+                )}
+              </Link>
+            );
+          })}
+
+          <div className="my-2 border-t border-slate-700" />
+
+          <Link
+            href="/dashboard/organizations/new"
+            className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-indigo-400 transition hover:bg-slate-700 hover:text-indigo-300"
+          >
+            <Plus size={16} />
+            Create Organization
+          </Link>
+        </div>
       </details>
     </div>
   );

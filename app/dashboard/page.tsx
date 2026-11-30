@@ -1,5 +1,5 @@
-
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 
 import BusinessChart from "@/components/dashboard/business-chart";
 import DashboardHeader from "@/components/dashboard/dashboard-header";
@@ -7,16 +7,17 @@ import StatsCard from "@/components/dashboard/stats-card";
 import RecentActivities from "@/components/dashboard/recent-activities";
 import ProjectOverview from "@/components/dashboard/project-overview";
 
-import { getUserOrganizations } from "@/lib/db/queries/organizations";
-
-import { connection } from "next/server";
-
-export const instant = false;
+import {
+  getActiveOrganization,
+  getUserOrganizations,
+} from "@/lib/db/queries/organizations";
 
 import {
   Plus,
   CalendarDays,
 } from "lucide-react";
+
+export const instant = false;
 
 type DashboardPageProps = {
   searchParams: Promise<{
@@ -29,21 +30,26 @@ export default async function DashboardPage({
 }: DashboardPageProps) {
   await connection();
 
-  const organizations = await getUserOrganizations();
-
-  // Redirect users who do not have an organization.
-  if (organizations.length === 0) {
-    redirect("/dashboard/onboarding");
-  }
-
   const params = await searchParams;
 
-  // Use the requested organization if the user is a member.
-  // Otherwise, use the first available organization.
-  const selectedOrganization =
-    organizations.find(
-      (organization) => organization.id === params.organization
-    ) ?? organizations[0];
+  let selectedOrganization = params.organization
+    ? await getActiveOrganization(params.organization)
+    : null;
+
+  // If no valid organization is selected, get the user's organizations.
+  if (!selectedOrganization) {
+    const organizations = await getUserOrganizations();
+
+    if (organizations.length === 0) {
+      redirect("/dashboard/onboarding");
+    }
+
+    selectedOrganization = organizations[0];
+  }
+
+  if (params.organization !== selectedOrganization.slug) {
+    redirect(`/dashboard?organization=${selectedOrganization.slug}`);
+  }
 
   return (
     <div>
