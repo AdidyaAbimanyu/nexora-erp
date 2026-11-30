@@ -86,6 +86,18 @@ function parseEmployeeForm(formData: FormData) {
   });
 }
 
+function isUniqueViolation(error: unknown): boolean {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error
+  ) {
+    return error.code === "23505";
+  }
+
+  return false;
+}
+
 async function resolveOrganization(slug: string) {
   if (!slug) {
     throw new Error("Organization is required.");
@@ -105,7 +117,9 @@ export async function createEmployeeAction(
   _previousState: EmployeeActionState,
   formData: FormData
 ): Promise<EmployeeActionState> {
-  const organizationSlug = String(formData.get("organization") ?? "");
+  const organizationSlug = String(
+    formData.get("organization") ?? ""
+  );
 
   const parsed = parseEmployeeForm(formData);
 
@@ -138,13 +152,17 @@ export async function createEmployeeAction(
 
     return {
       success: false,
-      error: "Failed to create employee. Check the employee number and your permissions.",
+      error: isUniqueViolation(error)
+        ? "This employee number is already used in this organization."
+        : "Failed to create employee. Check your permissions and try again.",
     };
   }
 
   revalidatePath("/dashboard/employees");
 
-  redirect(`/dashboard/employees?organization=${organizationSlug}`);
+  redirect(
+    `/dashboard/employees?organization=${organizationSlug}`
+  );
 }
 
 // UPDATE
@@ -152,8 +170,13 @@ export async function updateEmployeeAction(
   _previousState: EmployeeActionState,
   formData: FormData
 ): Promise<EmployeeActionState> {
-  const organizationSlug = String(formData.get("organization") ?? "");
-  const employeeId = String(formData.get("employeeId") ?? "");
+  const organizationSlug = String(
+    formData.get("organization") ?? ""
+  );
+
+  const employeeId = String(
+    formData.get("employeeId") ?? ""
+  );
 
   if (!employeeId) {
     return {
@@ -198,7 +221,9 @@ export async function updateEmployeeAction(
         .returning({ id: employees.id });
 
       if (result.length === 0) {
-        throw new Error("Employee not found or update permission denied.");
+        throw new Error(
+          "Employee not found or update permission denied."
+        );
       }
     });
   } catch (error) {
@@ -206,7 +231,9 @@ export async function updateEmployeeAction(
 
     return {
       success: false,
-      error: "Failed to update employee. Check the employee number and your permissions.",
+      error: isUniqueViolation(error)
+        ? "This employee number is already used by another employee in this organization."
+        : "Failed to update employee. Check your permissions and try again.",
     };
   }
 
@@ -218,10 +245,14 @@ export async function updateEmployeeAction(
 }
 
 // DELETE
-
 export async function deleteEmployeeAction(formData: FormData) {
-  const organizationSlug = String(formData.get("organization") ?? "");
-  const employeeId = String(formData.get("employeeId") ?? "");
+  const organizationSlug = String(
+    formData.get("organization") ?? ""
+  );
+
+  const employeeId = String(
+    formData.get("employeeId") ?? ""
+  );
 
   if (!employeeId || !organizationSlug) {
     return {
@@ -244,14 +275,19 @@ export async function deleteEmployeeAction(formData: FormData) {
         )
         .returning({ id: employees.id });
 
-      if (!result.length) {
-        throw new Error("Employee not found or delete permission denied.");
+      if (result.length === 0) {
+        throw new Error(
+          "Employee not found or delete permission denied."
+        );
       }
     });
 
     revalidatePath("/dashboard/employees");
 
-    return { success: true, error: "" };
+    return {
+      success: true,
+      error: "",
+    };
   } catch (error) {
     console.error("Delete employee error:", error);
 
