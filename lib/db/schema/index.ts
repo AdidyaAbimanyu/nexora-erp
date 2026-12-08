@@ -6,3 +6,5 @@ export * from "./memberships";
 export * from "./role-permissions";
 export * from "./employees";
 export * from "./inventory";
+export * from "./suppliers";
+export * from "./purchase-orders";
