@@ -33,7 +33,7 @@ const navigation = [
   {
     title: "OPERATIONS",
     items: [
-      { label: "Inventory", icon: Boxes, href: "/inventory" },
+      { label: "Inventory", icon: Boxes, href: "/dashboard/inventory" },
       { label: "Products", icon: Package, href: "/products" },
       { label: "Procurement", icon: ShoppingCart, href: "/procurement" },
       { label: "Projects", icon: FolderKanban, href: "/projects" },

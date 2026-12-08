@@ -23,10 +23,11 @@ export default function OrganizationSwitcher({
 }) {
   const searchParams = useSearchParams();
 
-  const selectedId = searchParams.get("organization");
+  // URL menggunakan slug organisasi, bukan database ID.
+  const selectedSlug = searchParams.get("organization");
 
   const selectedOrganization =
-    organizations.find((org) => org.id === selectedId) ??
+    organizations.find((org) => org.slug === selectedSlug) ??
     organizations[0];
 
   if (!selectedOrganization) {
@@ -63,12 +64,12 @@ export default function OrganizationSwitcher({
         <div className="absolute left-4 right-4 top-full z-50 mt-2 rounded-lg border border-slate-700 bg-slate-800 p-2 shadow-xl">
           {organizations.map((organization) => {
             const isSelected =
-              organization.id === selectedOrganization.id;
+              organization.slug === selectedOrganization.slug;
 
             return (
               <Link
                 key={organization.id}
-                href={`/dashboard?organization=${organization.id}`}
+                href={`/dashboard?organization=${organization.slug}`}
                 className="flex items-center justify-between rounded-md px-3 py-2.5 text-sm text-slate-300 transition hover:bg-slate-700 hover:text-white"
               >
                 <span className="truncate">

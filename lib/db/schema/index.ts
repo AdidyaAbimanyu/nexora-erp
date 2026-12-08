@@ -5,3 +5,4 @@ export * from "./permissions";
 export * from "./memberships";
 export * from "./role-permissions";
 export * from "./employees";
+export * from "./inventory";
