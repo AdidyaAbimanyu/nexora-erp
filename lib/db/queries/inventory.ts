@@ -7,6 +7,7 @@ import {
   eq,
   ilike,
   or,
+  sql,
 } from "drizzle-orm";
 
 import { withRLS } from "@/lib/db/with-rls";
@@ -18,6 +19,7 @@ export type InventoryFilters = {
   category?: string;
   page?: number;
   pageSize?: number;
+  includeTotal?: boolean;
 };
 
 const validStatuses = ["active", "inactive"];
@@ -92,8 +94,7 @@ export async function getInventory(
       filters
     );
 
-    const [itemRows, countResult] = await Promise.all([
-      tx
+    const itemRows = await tx
         .select({
           id: items.id,
           sku: items.sku,
@@ -108,17 +109,10 @@ export async function getInventory(
         .where(conditions)
         .orderBy(asc(items.name))
         .limit(pageSize)
-        .offset(offset),
-
-      tx
-        .select({
-          total: count(),
-        })
-        .from(items)
-        .where(conditions),
-    ]);
-
-    const total = Number(countResult[0]?.total ?? 0);
+        .offset(offset);
+    const countResult = filters.includeTotal === false ? [] : await tx
+      .select({ total: count() }).from(items).where(conditions);
+    const total = filters.includeTotal === false ? itemRows.length : Number(countResult[0]?.total ?? 0);
 
     return {
       items: itemRows,
@@ -142,39 +136,12 @@ export async function getInventoryStats(
   }
 
   return withRLS(async (tx) => {
-    const [result] = await tx
-      .select({
-        total: count(),
-      })
-      .from(items)
-      .where(eq(items.organizationId, organizationId));
-
-    const statusCounts = await tx
-      .select({
-        status: items.status,
-        total: count(),
-      })
-      .from(items)
-      .where(eq(items.organizationId, organizationId))
-      .groupBy(items.status);
-
-    const stats = {
-      total: Number(result?.total ?? 0),
-      active: 0,
-      inactive: 0,
-    };
-
-    for (const item of statusCounts) {
-      const total = Number(item.total);
-
-      if (item.status === "active") {
-        stats.active = total;
-      } else if (item.status === "inactive") {
-        stats.inactive = total;
-      }
-    }
-
-    return stats;
+    const [result] = await tx.select({
+      total: count(),
+      active: sql<number>`count(*) filter (where ${items.status} = 'active')`,
+      inactive: sql<number>`count(*) filter (where ${items.status} = 'inactive')`,
+    }).from(items).where(eq(items.organizationId, organizationId));
+    return { total: Number(result?.total ?? 0), active: Number(result?.active ?? 0), inactive: Number(result?.inactive ?? 0) };
   });
 }
 

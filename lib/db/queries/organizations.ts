@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
+import { cache } from "react";
 
 import { withRLS } from "@/lib/db/with-rls";
 import {
@@ -8,7 +9,7 @@ import {
   organizations,
 } from "@/lib/db/schema";
 
-export async function getUserOrganizations() {
+export const getUserOrganizations = cache(async function getUserOrganizations() {
   return withRLS(async (tx) => {
     return tx
       .select({
@@ -29,9 +30,9 @@ export async function getUserOrganizations() {
       )
       .orderBy(organizations.name);
   });
-}
+});
 
-export async function getActiveOrganization(slug: string) {
+export const getActiveOrganization = cache(async function getActiveOrganization(slug: string) {
   if (!slug) return null;
 
   return withRLS(async (tx) => {
@@ -57,4 +58,4 @@ export async function getActiveOrganization(slug: string) {
 
     return organization ?? null;
   });
-}
+});

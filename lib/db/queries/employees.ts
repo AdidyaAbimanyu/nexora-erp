@@ -8,6 +8,7 @@ import {
   eq,
   ilike,
   or,
+  sql,
 } from "drizzle-orm";
 
 import { withRLS } from "@/lib/db/with-rls";
@@ -131,7 +132,6 @@ export async function getEmployees(
         .orderBy(asc(employees.fullName))
         .limit(pageSize)
         .offset(offset),
-
       tx
         .select({
           total: count(),
@@ -165,42 +165,13 @@ export async function getEmployeeStats(
   }
 
   return withRLS(async (tx) => {
-    const [result] = await tx
-      .select({
-        total: count(),
-      })
-      .from(employees)
-      .where(eq(employees.organizationId, organizationId));
-
-    const statusCounts = await tx
-      .select({
-        status: employees.employmentStatus,
-        total: count(),
-      })
-      .from(employees)
-      .where(eq(employees.organizationId, organizationId))
-      .groupBy(employees.employmentStatus);
-
-    const stats = {
-      total: Number(result?.total ?? 0),
-      active: 0,
-      onLeave: 0,
-      terminated: 0,
-    };
-
-    for (const item of statusCounts) {
-      const total = Number(item.total);
-
-      if (item.status === "active") {
-        stats.active = total;
-      } else if (item.status === "on_leave") {
-        stats.onLeave = total;
-      } else if (item.status === "terminated") {
-        stats.terminated = total;
-      }
-    }
-
-    return stats;
+    const [result] = await tx.select({
+      total: count(),
+      active: sql<number>`count(*) filter (where ${employees.employmentStatus} = 'active')`,
+      onLeave: sql<number>`count(*) filter (where ${employees.employmentStatus} = 'on_leave')`,
+      terminated: sql<number>`count(*) filter (where ${employees.employmentStatus} = 'terminated')`,
+    }).from(employees).where(eq(employees.organizationId, organizationId));
+    return { total: Number(result?.total ?? 0), active: Number(result?.active ?? 0), onLeave: Number(result?.onLeave ?? 0), terminated: Number(result?.terminated ?? 0) };
   });
 }
 

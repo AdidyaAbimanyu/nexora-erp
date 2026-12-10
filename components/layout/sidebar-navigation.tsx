@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { LayoutDashboard, Users, Building2, Package, ShoppingCart, Wallet, FolderKanban, Boxes, ClipboardList } from "lucide-react";
+import { LayoutDashboard, Users, Building2, Package, ShoppingCart, Wallet, FolderKanban, Boxes, ClipboardList, ReceiptText, BookOpen, CalendarDays, FileText, CreditCard } from "lucide-react";
 
 const navigation = [
   { title: "OVERVIEW", items: [{ label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" }] },
@@ -17,8 +17,13 @@ const navigation = [
     { label: "Projects", icon: FolderKanban, href: "/projects" },
   ]},
   { title: "FINANCE", items: [
-    { label: "Transactions", icon: Wallet, href: "/transactions" },
-    { label: "Reports", icon: ClipboardList, href: "/reports" },
+    { label: "Finance Overview", icon: Wallet, href: "/dashboard/finance" },
+    { label: "Chart of Accounts", icon: BookOpen, href: "/dashboard/finance/accounts" },
+    { label: "Financial Periods", icon: CalendarDays, href: "/dashboard/finance/periods" },
+    { label: "Expenses", icon: ReceiptText, href: "/dashboard/finance/expenses" },
+    { label: "Invoices", icon: FileText, href: "/dashboard/finance/invoices" },
+    { label: "Payments", icon: CreditCard, href: "/dashboard/finance/payments" },
+    { label: "Journal Entries", icon: ClipboardList, href: "/dashboard/finance/journal" },
   ]},
 ];
 

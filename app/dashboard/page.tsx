@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 
-import BusinessChart from "@/components/dashboard/business-chart";
+import DashboardChart from "@/components/dashboard/dashboard-chart";
 import DashboardHeader from "@/components/dashboard/dashboard-header";
 import StatsCard from "@/components/dashboard/stats-card";
 import RecentActivities from "@/components/dashboard/recent-activities";
@@ -99,7 +99,7 @@ export default async function DashboardPage({
             </div>
 
             <div className="mt-8 h-64">
-              <BusinessChart />
+              <DashboardChart />
             </div>
           </div>
 

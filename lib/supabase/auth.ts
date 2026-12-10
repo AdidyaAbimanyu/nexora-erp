@@ -1,22 +1,23 @@
 import "server-only";
 
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { createClient } from "./server";
 
-export async function getAuthenticatedUser() {
+export const getAuthenticatedUser = cache(async function getAuthenticatedUser() {
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
 
-  if (error || !user) {
+  if (error || !userId) {
     return null;
   }
 
-  return user;
-}
+  // getClaims verifies the JWT signature without requiring a user-record
+  // lookup on every authenticated server request.
+  return { id: userId };
+});
 
 export async function requireAuth() {
   const user = await getAuthenticatedUser();

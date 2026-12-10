@@ -48,6 +48,6 @@ export default function PurchaseOrderForm({organizationSlug,suppliers,inventory,
       <p className="text-xs text-muted-foreground">Line items linked to inventory are references only; receiving stock is recorded separately.</p>
     </CardContent></Card>
     {state.error&&<p role="alert" className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{state.error}</p>}
-    <div className="flex justify-between"><Link href={`/dashboard/procurement/purchase-orders?organization=${organizationSlug}`}><Button type="button" variant="outline">Cancel</Button></Link><Button disabled={pending||suppliers.length===0}>{pending?"Saving...":order?"Save Changes":"Create Purchase Order"}</Button></div>
+    <div className="flex justify-between"><Link href={`/dashboard/procurement/purchase-orders?organization=${organizationSlug}`}><Button type="button" variant="outline">Cancel</Button></Link><Button type="submit" disabled={pending||suppliers.length===0}>{pending?"Saving...":order?"Save Changes":"Create Purchase Order"}</Button></div>
   </form>;
 }

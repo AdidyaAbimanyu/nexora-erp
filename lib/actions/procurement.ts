@@ -2,7 +2,7 @@
 
 import "server-only";
 
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -17,7 +17,7 @@ import {
 } from "@/lib/db/schema";
 
 const optionalText = z.preprocess(
-  (value) => (value === "" || value === null ? null : value),
+  (value) => (typeof value === "string" ? value.trim() : value) === "" || value === null ? null : typeof value === "string" ? value.trim() : value,
   z.string().trim().nullable()
 );
 
@@ -69,6 +69,10 @@ async function resolveOrganization(slug: string) {
   const organization = await getActiveOrganization(slug);
   if (!organization) throw new Error("Organization not found or access denied.");
   return organization;
+}
+
+function isForeignKeyViolation(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "23503";
 }
 
 export async function receivePurchaseOrderAction(formData: FormData) {
@@ -167,9 +171,30 @@ function isUniqueViolation(error: unknown) {
 
 function actionError(error: unknown, fallback: string) {
   console.error(fallback, error);
-  return isUniqueViolation(error)
-    ? "The code or document number is already used in this organization."
-    : fallback;
+  if (isUniqueViolation(error)) {
+    return "Supplier code or document number is already used in this organization.";
+  }
+  if (isForeignKeyViolation(error)) {
+    return "The selected record is invalid or is still referenced by another record.";
+  }
+
+  const code = typeof error === "object" && error !== null && "code" in error
+    ? String(error.code)
+    : "";
+  switch (code) {
+    case "42501":
+      return "Database permission denied (RLS). Check the role's procurement permissions and supplier policies.";
+    case "23502":
+      return "A required database field is missing. The supplier table may have a required column not handled by this form.";
+    case "23514":
+      return "Supplier data violates a database constraint. Check the status and field values.";
+    case "22P02":
+      return "One of the submitted values has an invalid database format.";
+    case "42P01":
+      return "The procurement database table is missing. Verify Phase 4 SQL setup in Supabase.";
+    default:
+      return fallback;
+  }
 }
 
 export async function createSupplierAction(
@@ -252,7 +277,7 @@ export async function createPurchaseOrderAction(
       const selectedItemIds = parsed.data.lines.flatMap((line) => line.itemId ? [line.itemId] : []);
       if (selectedItemIds.length) {
         const validItems = await tx.select({ id: items.id }).from(items)
-          .where(and(eq(items.organizationId, organization.id)));
+          .where(and(eq(items.organizationId, organization.id), inArray(items.id, selectedItemIds)));
         const validIds = new Set(validItems.map((item) => item.id));
         if (selectedItemIds.some((id) => !validIds.has(id))) throw new Error("One or more selected inventory items are invalid.");
       }
@@ -313,7 +338,8 @@ export async function updatePurchaseOrderAction(
 
       const selectedItemIds = parsed.data.lines.flatMap((line) => line.itemId ? [line.itemId] : []);
       if (selectedItemIds.length) {
-        const validItems = await tx.select({ id: items.id }).from(items).where(eq(items.organizationId, organization.id));
+        const validItems = await tx.select({ id: items.id }).from(items)
+          .where(and(eq(items.organizationId, organization.id), inArray(items.id, selectedItemIds)));
         const validIds = new Set(validItems.map((item) => item.id));
         if (selectedItemIds.some((id) => !validIds.has(id))) throw new Error("One or more selected inventory items are invalid.");
       }

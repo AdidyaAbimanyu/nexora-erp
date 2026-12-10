@@ -21,11 +21,8 @@ export async function withRLS<T>(
         'request.jwt.claim.sub',
         ${userId},
         true
-      )
-    `);
-
-    await tx.execute(sql`
-      SELECT set_config(
+      ),
+      set_config(
         'request.jwt.claims',
         ${JSON.stringify({
           sub: userId,

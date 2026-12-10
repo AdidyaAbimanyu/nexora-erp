@@ -8,6 +8,7 @@ import {
   eq,
   ilike,
   or,
+  sql,
 } from "drizzle-orm";
 
 import { withRLS } from "@/lib/db/with-rls";
@@ -23,6 +24,7 @@ export type SupplierFilters = {
   status?: string;
   page?: number;
   pageSize?: number;
+  includeTotal?: boolean;
 };
 
 export type PurchaseOrderFilters = {
@@ -164,8 +166,7 @@ export async function getSuppliers(
       filters
     );
 
-    const [supplierRows, countResult] = await Promise.all([
-      tx
+    const supplierRows = await tx
         .select({
           id: suppliers.id,
           supplierCode: suppliers.supplierCode,
@@ -180,15 +181,10 @@ export async function getSuppliers(
         .where(conditions)
         .orderBy(asc(suppliers.name))
         .limit(pageSize)
-        .offset(offset),
-
-      tx
-        .select({ total: count() })
-        .from(suppliers)
-        .where(conditions),
-    ]);
-
-    const total = Number(countResult[0]?.total ?? 0);
+        .offset(offset);
+    const countResult = filters.includeTotal === false ? [] : await tx
+      .select({ total: count() }).from(suppliers).where(conditions);
+    const total = filters.includeTotal === false ? supplierRows.length : Number(countResult[0]?.total ?? 0);
 
     return {
       suppliers: supplierRows,
@@ -206,37 +202,12 @@ export async function getSupplierStats(organizationId: string) {
   }
 
   return withRLS(async (tx) => {
-    const [totalResult, statusCounts] = await Promise.all([
-      tx
-        .select({ total: count() })
-        .from(suppliers)
-        .where(eq(suppliers.organizationId, organizationId)),
-
-      tx
-        .select({
-          status: suppliers.status,
-          total: count(),
-        })
-        .from(suppliers)
-        .where(eq(suppliers.organizationId, organizationId))
-        .groupBy(suppliers.status),
-    ]);
-
-    const stats = {
-      total: Number(totalResult[0]?.total ?? 0),
-      active: 0,
-      inactive: 0,
-    };
-
-    for (const row of statusCounts) {
-      if (row.status === "active") {
-        stats.active = Number(row.total);
-      } else if (row.status === "inactive") {
-        stats.inactive = Number(row.total);
-      }
-    }
-
-    return stats;
+    const [row] = await tx.select({
+      total: count(),
+      active: sql<number>`count(*) filter (where ${suppliers.status} = 'active')`,
+      inactive: sql<number>`count(*) filter (where ${suppliers.status} = 'inactive')`,
+    }).from(suppliers).where(eq(suppliers.organizationId, organizationId));
+    return { total: Number(row?.total ?? 0), active: Number(row?.active ?? 0), inactive: Number(row?.inactive ?? 0) };
   });
 }
 
@@ -361,62 +332,22 @@ export async function getPurchaseOrderStats(
   }
 
   return withRLS(async (tx) => {
-    const [totalResult, statusCounts] = await Promise.all([
-      tx
-        .select({ total: count() })
-        .from(purchaseOrders)
-        .where(eq(purchaseOrders.organizationId, organizationId)),
-
-      tx
-        .select({
-          status: purchaseOrders.status,
-          total: count(),
-        })
-        .from(purchaseOrders)
-        .where(eq(purchaseOrders.organizationId, organizationId))
-        .groupBy(purchaseOrders.status),
-    ]);
-
-    const stats = {
-      total: Number(totalResult[0]?.total ?? 0),
-      draft: 0,
-      submitted: 0,
-      approved: 0,
-      ordered: 0,
-      partiallyReceived: 0,
-      received: 0,
-      cancelled: 0,
+    const [row] = await tx.select({
+      total: count(),
+      draft: sql<number>`count(*) filter (where ${purchaseOrders.status} = 'draft')`,
+      submitted: sql<number>`count(*) filter (where ${purchaseOrders.status} = 'submitted')`,
+      approved: sql<number>`count(*) filter (where ${purchaseOrders.status} = 'approved')`,
+      ordered: sql<number>`count(*) filter (where ${purchaseOrders.status} = 'ordered')`,
+      partiallyReceived: sql<number>`count(*) filter (where ${purchaseOrders.status} = 'partially_received')`,
+      received: sql<number>`count(*) filter (where ${purchaseOrders.status} = 'received')`,
+      cancelled: sql<number>`count(*) filter (where ${purchaseOrders.status} = 'cancelled')`,
+    }).from(purchaseOrders).where(eq(purchaseOrders.organizationId, organizationId));
+    return {
+      total: Number(row?.total ?? 0), draft: Number(row?.draft ?? 0),
+      submitted: Number(row?.submitted ?? 0), approved: Number(row?.approved ?? 0),
+      ordered: Number(row?.ordered ?? 0), partiallyReceived: Number(row?.partiallyReceived ?? 0),
+      received: Number(row?.received ?? 0), cancelled: Number(row?.cancelled ?? 0),
     };
-
-    for (const row of statusCounts) {
-      const total = Number(row.total);
-
-      switch (row.status) {
-        case "draft":
-          stats.draft = total;
-          break;
-        case "submitted":
-          stats.submitted = total;
-          break;
-        case "approved":
-          stats.approved = total;
-          break;
-        case "ordered":
-          stats.ordered = total;
-          break;
-        case "partially_received":
-          stats.partiallyReceived = total;
-          break;
-        case "received":
-          stats.received = total;
-          break;
-        case "cancelled":
-          stats.cancelled = total;
-          break;
-      }
-    }
-
-    return stats;
   });
 }
 
