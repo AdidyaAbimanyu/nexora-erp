@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { getActiveOrganization } from "@/lib/db/queries/organizations";
 import { getFinanceAccounts } from "@/lib/db/queries/finance";
-import { createFinanceAccountAction } from "@/lib/actions/finance";
+import { createFinanceAccountAction, toggleFinanceAccountStatusAction } from "@/lib/actions/finance";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +22,7 @@ export default async function FinanceAccountsPage({ searchParams }: Props) {
     <div><Link href={`/dashboard/finance?organization=${organization.slug}`} className="text-sm text-muted-foreground hover:underline">Finance /</Link><h1 className="mt-1 text-2xl font-semibold">Chart of Accounts</h1><p className="text-sm text-muted-foreground">Manage the financial account structure for {organization.name}.</p></div>
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
       <Card className="shadow-none"><CardHeader className="border-b"><CardTitle className="text-base">Accounts ({accounts.length})</CardTitle></CardHeader>
-        {accounts.length === 0 ? <CardContent className="py-12 text-center text-sm text-muted-foreground">No accounts created yet.</CardContent> : <div className="divide-y">{accounts.map((account) => <div key={account.id} className="flex items-center justify-between gap-4 px-6 py-4"><div><p className="font-medium">{account.accountCode} · {account.accountName}</p><p className="text-xs capitalize text-muted-foreground">{account.accountType}</p></div><Badge variant={account.isActive ? "secondary" : "outline"}>{account.isActive ? "Active" : "Inactive"}</Badge></div>)}</div>}
+        {accounts.length === 0 ? <CardContent className="py-12 text-center text-sm text-muted-foreground">No accounts created yet.</CardContent> : <div className="divide-y">{accounts.map((account) => <div key={account.id} className="flex items-center justify-between gap-4 px-6 py-4"><div><p className="font-medium">{account.accountCode} · {account.accountName}</p><p className="text-xs capitalize text-muted-foreground">{account.accountType}</p></div><div className="flex items-center gap-2"><Badge variant={account.isActive ? "secondary" : "outline"}>{account.isActive ? "Active" : "Inactive"}</Badge><form action={toggleFinanceAccountStatusAction}><input type="hidden" name="organization" value={organization.slug}/><input type="hidden" name="accountId" value={account.id}/><input type="hidden" name="isActive" value={String(!account.isActive)}/><Button type="submit" size="sm" variant="outline">{account.isActive ? "Deactivate" : "Activate"}</Button></form></div></div>)}</div>}
       </Card>
       <Card className="h-fit shadow-none"><CardHeader><CardTitle className="text-base">Add Account</CardTitle></CardHeader><CardContent><form action={createFinanceAccountAction} className="space-y-4">
         <input type="hidden" name="organization" value={organization.slug} />

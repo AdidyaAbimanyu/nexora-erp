@@ -21,6 +21,7 @@ const modules = [
   { title: "Invoices", description: "Create customer invoices and monitor balances.", href: "invoices", icon: FileText },
   { title: "Payments", description: "Record incoming invoice payments.", href: "payments", icon: CreditCard },
   { title: "Journal Entries", description: "Review debit and credit transactions.", href: "journal", icon: ClipboardList },
+  { title: "Financial Reports", description: "Review account balances and trial balance.", href: "reports", icon: TrendingDown },
 ];
 
 function rupiah(value: string | number) {

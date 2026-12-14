@@ -15,7 +15,7 @@ export default function OrganizationEmptyState() {
         </h1>
 
         <p className="mt-3 text-sm leading-6 text-slate-500">
-          You don't belong to any organization yet.
+          You don&apos;t belong to any organization yet.
           Create your organization to start managing
           your business operations in Nexora ERP.
         </p>
