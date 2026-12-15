@@ -39,7 +39,7 @@ export default function OrganizationSwitcher({
       <details className="group">
         <summary className="flex cursor-pointer list-none items-center justify-between rounded-lg border border-slate-700 bg-slate-800/60 p-3 text-left hover:bg-slate-800">
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-indigo-500/20 text-indigo-300">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#315f86]/20 text-[#9bb8d0]">
               <Building2 size={18} />
             </div>
 
@@ -79,7 +79,7 @@ export default function OrganizationSwitcher({
                 {isSelected && (
                   <Check
                     size={16}
-                    className="shrink-0 text-indigo-400"
+                    className="shrink-0 text-[#9bb8d0]"
                   />
                 )}
               </Link>
@@ -90,7 +90,7 @@ export default function OrganizationSwitcher({
 
           <Link
             href="/dashboard/organizations/new"
-            className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-indigo-400 transition hover:bg-slate-700 hover:text-indigo-300"
+            className="flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-[#9bb8d0] transition hover:bg-slate-700 hover:text-white"
           >
             <Plus size={16} />
             Create Organization

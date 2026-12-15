@@ -185,12 +185,6 @@ export async function createProjectTaskAction(fd: FormData) {
       )).limit(1);
       if(!milestone) throw new Error("Selected milestone does not belong to this project.");
     }
-    if(parsed.data.milestoneId) {
-      const [milestone]=await tx.select({id:projectMilestones.id}).from(projectMilestones).where(and(
-        eq(projectMilestones.id,parsed.data.milestoneId),eq(projectMilestones.projectId,projectId),eq(projectMilestones.organizationId,organization.id)
-      )).limit(1);
-      if(!milestone) throw new Error("Selected milestone does not belong to this project.");
-    }
     await tx.insert(projectTasks).values({
       organizationId:organization.id,projectId,...parsed.data,
       description:parsed.data.description||null,createdBy:user.id,

@@ -17,7 +17,6 @@ import { getActiveOrganization } from "@/lib/db/queries/organizations";
 import { getEmployeeById } from "@/lib/db/queries/employees";
 import DeleteEmployeeDialog from "@/components/employees/delete-employee-dialog";
 
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
     Card,

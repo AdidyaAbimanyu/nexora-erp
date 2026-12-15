@@ -4,12 +4,12 @@ import { connection } from "next/server";
 import { BarChart3, Boxes, ClipboardList, FolderKanban, TrendingUp, AlertTriangle, Download, Wallet } from "lucide-react";
 import { getActiveOrganization } from "@/lib/db/queries/organizations";
 import { getAnalyticsData } from "@/lib/db/queries/analytics";
+import { getBusinessDateString } from "@/lib/date";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FinanceTrendChart, ProcurementTrendChart, InventoryCategoryChart } from "@/components/dashboard/analytics-charts";
 
 export const instant = false;
 type Props = { searchParams: Promise<{ organization?: string; fromDate?: string; toDate?: string; currencyCode?: string }> };
-const dateString = (date: Date) => date.toISOString().slice(0,10);
 const money = (amount: string | number, currency: string) => new Intl.NumberFormat("id-ID", { style:"currency", currency, maximumFractionDigits:0 }).format(Number(amount));
 const validDate = (value?: string) => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 const statusLabel: Record<string,string> = { draft:"Draft", submitted:"Submitted", approved:"Approved", ordered:"Ordered", partiallyReceived:"Partially received", received:"Received", cancelled:"Cancelled" };
@@ -20,9 +20,9 @@ export default async function AnalyticsPage({searchParams}:Props) {
   if(!params.organization) redirect("/dashboard");
   const organization=await getActiveOrganization(params.organization);
   if(!organization) redirect("/dashboard");
-  const today=new Date();
-  const fromDefault=dateString(new Date(today.getFullYear(),0,1));
-  const toDefault=dateString(today);
+  const today=getBusinessDateString();
+  const fromDefault=`${today.slice(0,4)}-01-01`;
+  const toDefault=today;
   const fromDate=validDate(params.fromDate)?params.fromDate!:fromDefault;
   const toDate=validDate(params.toDate)?params.toDate!:toDefault;
   if(fromDate>toDate) redirect(`/dashboard/reports?organization=${organization.slug}`);

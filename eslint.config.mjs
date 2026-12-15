@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Agent instructions and design reference assets are not application source.
+    ".agents/**",
+    ".claude/**",
+    ".github/modernize/.runtime/**",
   ]),
 ]);
 

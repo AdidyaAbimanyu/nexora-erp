@@ -63,6 +63,7 @@ export async function createOrganizationAction(
   }
 
   const organizationId = randomUUID();
+  const organizationSlug = generateSlug(parsed.data.name);
 
   try {
     const user = await requireAuth();
@@ -83,7 +84,7 @@ export async function createOrganizationAction(
       await tx.insert(organizations).values({
         id: organizationId,
         name: organizationName,
-        slug: generateSlug(organizationName),
+        slug: organizationSlug,
         status: "active",
         createdBy: user.id,
       });
@@ -115,7 +116,7 @@ export async function createOrganizationAction(
   }
 
   // Redirect after successful transaction
-  redirect(`/dashboard?organization=${organizationId}`);
+  redirect(`/dashboard?organization=${organizationSlug}`);
 }
 
 export async function updateOrganizationMemberRoleAction(formData: FormData) {
@@ -168,7 +169,10 @@ export async function updateOrganizationMemberRoleAction(formData: FormData) {
         const [ownerCount] = await tx
           .select({ total: count() })
           .from(memberships)
-          .innerJoin(roles, eq(memberships.roleId, roles.id))
+          .innerJoin(roles, and(
+            eq(memberships.roleId, roles.id),
+            eq(memberships.organizationId, roles.organizationId),
+          ))
           .where(and(
             eq(memberships.organizationId, organization.id),
             eq(memberships.status, "active"),

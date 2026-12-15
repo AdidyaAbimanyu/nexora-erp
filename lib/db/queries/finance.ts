@@ -23,24 +23,26 @@ export async function getFinanceOverview(organizationId: string) {
   }
 
   return withRLS(async (tx) => {
-    const [accounts] = await tx.select({ total: count() }).from(financeAccounts)
-      .where(and(eq(financeAccounts.organizationId, organizationId), eq(financeAccounts.isActive, true)));
-    const [periods] = await tx.select({ total: count() }).from(financialPeriods)
-      .where(and(eq(financialPeriods.organizationId, organizationId), eq(financialPeriods.status, "open")));
-    const [expenses] = await tx.select({
-      total: count(),
-      pending: sql<number>`count(*) filter (where ${financeExpenses.status} in ('draft','submitted','approved'))`,
-      amount: sql<string>`coalesce(sum(${financeExpenses.amount}) filter (where ${financeExpenses.status} <> 'cancelled'), 0)::text`,
-    }).from(financeExpenses).where(eq(financeExpenses.organizationId, organizationId));
-    const [invoices] = await tx.select({
-      total: count(),
-      outstanding: sql<number>`count(*) filter (where ${financeInvoices.status} in ('sent','partially_paid','overdue'))`,
-      amount: sql<string>`coalesce(sum(${financeInvoices.totalAmount} - coalesce((select sum(p.amount) from finance_payments p where p.invoice_id = ${financeInvoices.id} and p.organization_id = ${organizationId}), 0)) filter (where ${financeInvoices.status} in ('sent','partially_paid','overdue')), 0)::text`,
-    }).from(financeInvoices).where(eq(financeInvoices.organizationId, organizationId));
-    const [payments] = await tx.select({ total: count() }).from(financePayments)
-      .where(eq(financePayments.organizationId, organizationId));
-    const [journals] = await tx.select({ total: count() }).from(financeTransactions)
-      .where(eq(financeTransactions.organizationId, organizationId));
+    const [[accounts], [periods], [expenses], [invoices], [payments], [journals]] = await Promise.all([
+      tx.select({ total: count() }).from(financeAccounts)
+        .where(and(eq(financeAccounts.organizationId, organizationId), eq(financeAccounts.isActive, true))),
+      tx.select({ total: count() }).from(financialPeriods)
+        .where(and(eq(financialPeriods.organizationId, organizationId), eq(financialPeriods.status, "open"))),
+      tx.select({
+        total: count(),
+        pending: sql<number>`count(*) filter (where ${financeExpenses.status} in ('draft','submitted','approved'))`,
+        amount: sql<string>`coalesce(sum(${financeExpenses.amount}) filter (where ${financeExpenses.status} <> 'cancelled' and ${financeExpenses.currencyCode} = 'IDR'), 0)::text`,
+      }).from(financeExpenses).where(eq(financeExpenses.organizationId, organizationId)),
+      tx.select({
+        total: count(),
+        outstanding: sql<number>`count(*) filter (where ${financeInvoices.status} in ('sent','partially_paid','overdue'))`,
+        amount: sql<string>`coalesce(sum(${financeInvoices.totalAmount} - coalesce((select sum(p.amount) from finance_payments p where p.invoice_id = ${financeInvoices.id} and p.organization_id = ${organizationId}), 0)) filter (where ${financeInvoices.status} in ('sent','partially_paid','overdue') and ${financeInvoices.currencyCode} = 'IDR'), 0)::text`,
+      }).from(financeInvoices).where(eq(financeInvoices.organizationId, organizationId)),
+      tx.select({ total: count() }).from(financePayments)
+        .where(eq(financePayments.organizationId, organizationId)),
+      tx.select({ total: count() }).from(financeTransactions)
+        .where(eq(financeTransactions.organizationId, organizationId)),
+    ]);
 
     return {
       accounts: Number(accounts?.total ?? 0),
@@ -137,6 +139,7 @@ export async function getFinanceReportData(organizationId: string) {
       credit: sql<string>`coalesce(sum(case when ${financeTransactions.creditAccountId} = ${financeAccounts.id} then ${financeTransactions.amount} else 0 end), 0)::text`,
     }).from(financeAccounts).leftJoin(financeTransactions, and(
       eq(financeTransactions.organizationId, organizationId),
+      eq(financeTransactions.currencyCode, "IDR"),
       sql`(${financeTransactions.debitAccountId} = ${financeAccounts.id} or ${financeTransactions.creditAccountId} = ${financeAccounts.id})`,
     )).where(eq(financeAccounts.organizationId, organizationId))
       .groupBy(financeAccounts.id).orderBy(financeAccounts.accountCode);
@@ -171,6 +174,7 @@ export async function getFinanceCashMovement(organizationId: string, accountId: 
       entries: count(),
     }).from(financeTransactions).where(and(
       eq(financeTransactions.organizationId, organizationId),
+      eq(financeTransactions.currencyCode, "IDR"),
       sql`(${financeTransactions.debitAccountId} = ${accountId} or ${financeTransactions.creditAccountId} = ${accountId})`,
     ));
     return { ...account, debit: movement?.debit ?? "0", credit: movement?.credit ?? "0", entries: Number(movement?.entries ?? 0), netMovement: (Number(movement?.debit ?? 0) - Number(movement?.credit ?? 0)).toFixed(2) };

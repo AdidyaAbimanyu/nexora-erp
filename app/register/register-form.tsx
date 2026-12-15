@@ -16,12 +16,13 @@ export default function RegisterForm() {
   );
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md space-y-6 rounded-xl border bg-white p-8 shadow-sm">
-        <div className="space-y-2 text-center">
-          <h1 className="text-2xl font-bold">Create an account</h1>
+    <main className="nx-auth-shell">
+      <div className="nx-auth-card">
+        <Link href="/" className="nx-wordmark nx-auth-brand"><span className="nx-mark">N</span><span>Nexora</span></Link>
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold">Create your account</h1>
           <p className="text-sm text-gray-500">
-            Register to get started with Nexora ERP.
+            Set up access to your Nexora workspace.
           </p>
         </div>
 
@@ -108,7 +109,7 @@ export default function RegisterForm() {
             <button
               type="submit"
               disabled={isPending}
-              className="w-full rounded-md bg-black px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+              className="nx-auth-submit"
             >
               {isPending ? "Creating account..." : "Create Account"}
             </button>
@@ -117,7 +118,7 @@ export default function RegisterForm() {
 
         <p className="text-center text-sm text-gray-500">
           Already have an account?{" "}
-          <Link href="/login" className="font-medium text-black underline">
+          <Link href="/login" className="font-medium text-[#245b91] underline-offset-4 hover:underline">
             Sign in
           </Link>
         </p>

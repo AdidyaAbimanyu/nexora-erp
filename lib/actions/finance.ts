@@ -8,13 +8,13 @@ import { and, eq, sql } from "drizzle-orm";
 import { withRLS } from "@/lib/db/with-rls";
 import { financeAccounts, financialPeriods, financeExpenses, financeInvoices, financeInvoiceItems, financePayments, financeTransactions } from "@/lib/db/schema";
 import { getActiveOrganization } from "@/lib/db/queries/organizations";
-import { requireOrganizationRole } from "@/lib/auth/authorization";
+import { requireOrganizationRole, type OrganizationRole } from "@/lib/auth/authorization";
 
-async function resolveOrganization(slug: string) {
+async function resolveOrganization(slug: string, allowedRoles: readonly OrganizationRole[] = ["owner", "manager"]) {
   if (!slug) throw new Error("Organization is required.");
   const organization = await getActiveOrganization(slug);
   if (!organization) throw new Error("Organization not found or access denied.");
-  await requireOrganizationRole(organization.id, ["owner", "manager"]);
+  await requireOrganizationRole(organization.id, allowedRoles);
   return organization;
 }
 
@@ -23,8 +23,7 @@ export async function toggleFinanceAccountStatusAction(formData: FormData) {
   const accountId = String(formData.get("accountId") ?? "");
   const isActive = String(formData.get("isActive") ?? "") === "true";
   if (!z.string().uuid().safeParse(accountId).success) throw new Error("Invalid account.");
-  const organization = await resolveOrganization(slug);
-  await requireOrganizationRole(organization.id, ["owner"]);
+  const organization = await resolveOrganization(slug, ["owner"]);
   await withRLS(async (tx) => {
     const [account] = await tx.select({ id: financeAccounts.id }).from(financeAccounts).where(and(
       eq(financeAccounts.id, accountId), eq(financeAccounts.organizationId, organization.id),
@@ -160,8 +159,7 @@ export async function createFinanceJournalAction(formData: FormData) {
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid journal entry.");
   if (parsed.data.debitAccountId === parsed.data.creditAccountId) throw new Error("Debit and credit accounts must be different.");
-  const organization = await resolveOrganization(slug);
-  await requireOrganizationRole(organization.id, ["owner"]);
+  const organization = await resolveOrganization(slug, ["owner"]);
   await withRLS(async (tx) => {
     const [period] = await tx.select({ id: financialPeriods.id }).from(financialPeriods).where(and(
       eq(financialPeriods.id, parsed.data.periodId), eq(financialPeriods.organizationId, organization.id),
@@ -372,8 +370,7 @@ export async function createFinanceAccountAction(formData: FormData) {
     description: formData.get("description") || undefined,
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid account data.");
-  const organization = await resolveOrganization(slug);
-  await requireOrganizationRole(organization.id, ["owner"]);
+  const organization = await resolveOrganization(slug, ["owner"]);
   try {
     await withRLS(async (tx) => tx.insert(financeAccounts).values({
       organizationId: organization.id,
@@ -407,8 +404,7 @@ export async function createFinancialPeriodAction(formData: FormData) {
     endDate: formData.get("endDate"),
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid period data.");
-  const organization = await resolveOrganization(slug);
-  await requireOrganizationRole(organization.id, ["owner"]);
+  const organization = await resolveOrganization(slug, ["owner"]);
   try {
     await withRLS(async (tx) => {
       const [overlap] = await tx.select({ id: financialPeriods.id }).from(financialPeriods).where(and(
@@ -567,8 +563,7 @@ export async function closeFinancialPeriodAction(formData: FormData) {
   const slug = String(formData.get("organization") ?? "");
   const periodId = String(formData.get("periodId") ?? "");
   if (!periodId) throw new Error("Period ID is required.");
-  const organization = await resolveOrganization(slug);
-  await requireOrganizationRole(organization.id, ["owner"]);
+  const organization = await resolveOrganization(slug, ["owner"]);
   await withRLS(async (tx) => {
     const [period] = await tx.select({ id: financialPeriods.id }).from(financialPeriods)
       .where(and(eq(financialPeriods.id, periodId), eq(financialPeriods.organizationId, organization.id), eq(financialPeriods.status, "open"))).limit(1);

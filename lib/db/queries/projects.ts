@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { withRLS } from "@/lib/db/with-rls";
 import {
   projects, projectMembers, projectMilestones, projectTasks, projectTaskComments,
@@ -21,13 +21,13 @@ export async function getProjects(organizationId: string, filters: { search?: st
       description: projects.description, status: projects.status, priority: projects.priority,
       startDate: projects.startDate, dueDate: projects.dueDate, budget: projects.budget,
       currencyCode: projects.currencyCode, progress: projects.progress, createdAt: projects.createdAt,
+      taskCount: sql<number>`(select count(*)::int from ${projectTasks} where ${projectTasks.organizationId} = ${organizationId} and ${projectTasks.projectId} = ${projects.id})`,
+      memberCount: sql<number>`(select count(*)::int from ${projectMembers} where ${projectMembers.organizationId} = ${organizationId} and ${projectMembers.projectId} = ${projects.id})`,
     }).from(projects).where(and(...conditions)).orderBy(desc(projects.updatedAt), asc(projects.name));
-    return Promise.all(rows.map(async (project) => {
-      const [taskCount] = await tx.select({ total: count() }).from(projectTasks)
-        .where(and(eq(projectTasks.organizationId, organizationId), eq(projectTasks.projectId, project.id)));
-      const [memberCount] = await tx.select({ total: count() }).from(projectMembers)
-        .where(and(eq(projectMembers.organizationId, organizationId), eq(projectMembers.projectId, project.id)));
-      return { ...project, taskCount: Number(taskCount?.total ?? 0), memberCount: Number(memberCount?.total ?? 0) };
+    return rows.map((project) => ({
+      ...project,
+      taskCount: Number(project.taskCount ?? 0),
+      memberCount: Number(project.memberCount ?? 0),
     }));
   });
 }

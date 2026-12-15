@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { getBusinessDateString } from "@/lib/date";
 import { Plus, Trash2 } from "lucide-react";
 import { createPurchaseOrderAction, updatePurchaseOrderAction } from "@/lib/actions/procurement";
 import type { ProcurementActionState } from "@/lib/actions/procurement";
@@ -32,14 +33,14 @@ export default function PurchaseOrderForm({organizationSlug,suppliers,inventory,
     <Card className="shadow-none"><CardHeader><CardTitle>Purchase Order Details</CardTitle></CardHeader><CardContent className="grid gap-5 sm:grid-cols-2">
       <div className="space-y-2"><Label>PO Number *</Label><Input name="poNumber" required defaultValue={order?.poNumber}/></div>
       <div className="space-y-2"><Label>Supplier *</Label><Select name="supplierId" required defaultValue={order?.supplierId}><SelectTrigger><SelectValue placeholder="Select supplier"/></SelectTrigger><SelectContent>{suppliers.map(s=><SelectItem key={s.id} value={s.id}>{s.supplierCode} — {s.name}</SelectItem>)}</SelectContent></Select></div>
-      <div className="space-y-2"><Label>Order Date *</Label><Input type="date" name="orderDate" required defaultValue={order?.orderDate??new Date().toISOString().slice(0,10)}/></div>
+      <div className="space-y-2"><Label>Order Date *</Label><Input type="date" name="orderDate" required defaultValue={order?.orderDate??getBusinessDateString()}/></div>
       <div className="space-y-2"><Label>Expected Delivery</Label><Input type="date" name="expectedDeliveryDate" defaultValue={order?.expectedDeliveryDate??""}/></div>
       <div className="space-y-2"><Label>Currency *</Label><Input name="currencyCode" maxLength={3} defaultValue={order?.currencyCode??"IDR"} required/></div>
       <div className="space-y-2"><Label>Status *</Label><Select name="status" defaultValue={order?.status??"draft"}><SelectTrigger><SelectValue/></SelectTrigger><SelectContent>{statuses.map(status=><SelectItem key={status} value={status}>{status.replaceAll("_"," ")}</SelectItem>)}</SelectContent></Select></div>
       <div className="space-y-2 sm:col-span-2"><Label>Notes</Label><textarea name="notes" rows={3} defaultValue={order?.notes??""} className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm"/></div>
     </CardContent></Card>
     <Card className="shadow-none"><CardHeader className="flex flex-row items-center justify-between"><CardTitle>Order Items</CardTitle><Button type="button" variant="outline" size="sm" onClick={()=>setLines(current=>[...current,{key:Math.max(0,...current.map(line=>line.key))+1,itemId:"",description:"",quantity:"1",unit:"pcs",unitPrice:"0"}])}><Plus className="mr-2 h-4 w-4"/>Add Item</Button></CardHeader><CardContent className="space-y-4">
-      {lines.map((line,index)=><div key={line.key} className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-5">
+      {lines.map((line)=><div key={line.key} className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="space-y-2 lg:col-span-2"><Label>Inventory Item (optional)</Label><Select value={line.itemId||"none"} onValueChange={value=>selectItem(line.key,String(value??"") === "none" ? "" : String(value??""))}><SelectTrigger><SelectValue placeholder="Select inventory item"/></SelectTrigger><SelectContent><SelectItem value="none">Custom item</SelectItem>{inventory.map(item=><SelectItem key={item.id} value={item.id}>{item.sku} — {item.name}</SelectItem>)}</SelectContent></Select><input type="hidden" name="itemId" value={line.itemId}/><Input name="description" placeholder="Description" required value={line.description} onChange={e=>updateLine(line.key,"description",e.target.value)}/></div>
         <div className="space-y-2"><Label>Quantity</Label><Input name="quantity" type="number" min="0.01" step="0.01" required value={line.quantity} onChange={e=>updateLine(line.key,"quantity",e.target.value)}/></div>
         <div className="space-y-2"><Label>Unit</Label><Input name="unit" required value={line.unit} onChange={e=>updateLine(line.key,"unit",e.target.value)}/></div>

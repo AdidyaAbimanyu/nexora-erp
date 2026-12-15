@@ -7,8 +7,6 @@ import { ArrowLeft, Users } from "lucide-react";
 import { getActiveOrganization } from "@/lib/db/queries/organizations";
 import EmployeeForm from "@/components/employees/employee-form";
 
-import { Button } from "@/components/ui/button";
-
 export const instant = false;
 
 type NewEmployeePageProps = {

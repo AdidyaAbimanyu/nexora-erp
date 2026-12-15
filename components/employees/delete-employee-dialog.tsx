@@ -7,7 +7,6 @@ import { Trash2, Loader2 } from "lucide-react";
 
 import { deleteEmployeeAction } from "@/lib/actions/employees";
 
-import { Button } from "@/components/ui/button";
 import {
     AlertDialog,
     AlertDialogAction,

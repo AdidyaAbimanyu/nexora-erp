@@ -2,22 +2,20 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { LayoutDashboard, Users, Building2, Package, ShoppingCart, Wallet, FolderKanban, Boxes, ClipboardList, ReceiptText, BookOpen, CalendarDays, FileText, CreditCard, BarChart3, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, Users, ShoppingCart, Wallet, FolderKanban, Boxes, ClipboardList, ReceiptText, BookOpen, CalendarDays, FileText, CreditCard, BarChart3, ShieldCheck } from "lucide-react";
 
 const navigation = [
-  { title: "OVERVIEW", items: [{ label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" }] },
-  { title: "ORGANIZATION", items: [
+  { title: "Overview", items: [{ label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" }] },
+  { title: "Organization", items: [
     { label: "Employees", icon: Users, href: "/dashboard/employees" },
     { label: "Members & Access", icon: ShieldCheck, href: "/dashboard/organization/members" },
-    { label: "Departments", icon: Building2, href: "/dashboard/departments" },
   ]},
-  { title: "OPERATIONS", items: [
+  { title: "Operations", items: [
     { label: "Inventory", icon: Boxes, href: "/dashboard/inventory" },
-    { label: "Products", icon: Package, href: "/products" },
     { label: "Procurement", icon: ShoppingCart, href: "/dashboard/procurement" },
     { label: "Projects", icon: FolderKanban, href: "/dashboard/projects" },
   ]},
-  { title: "FINANCE", items: [
+  { title: "Finance", items: [
     { label: "Finance Overview", icon: Wallet, href: "/dashboard/finance" },
     { label: "Chart of Accounts", icon: BookOpen, href: "/dashboard/finance/accounts" },
     { label: "Financial Periods", icon: CalendarDays, href: "/dashboard/finance/periods" },
@@ -26,25 +24,25 @@ const navigation = [
     { label: "Payments", icon: CreditCard, href: "/dashboard/finance/payments" },
     { label: "Journal Entries", icon: ClipboardList, href: "/dashboard/finance/journal" },
   ]},
-  { title: "INSIGHTS", items: [
+  { title: "Insights", items: [
     { label: "Reports & Analytics", icon: BarChart3, href: "/dashboard/reports" },
   ]},
 ];
 
-export default function SidebarNavigation() {
+export default function SidebarNavigation({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const organization = searchParams.get("organization");
 
-  return <nav className="flex-1 space-y-7 overflow-y-auto px-4 py-6">
+  return <nav aria-label="Workspace navigation" className="flex-1 space-y-6 overflow-y-auto px-4 py-5">
     {navigation.map(group => <div key={group.title}>
-      <p className="mb-3 px-3 text-[10px] font-semibold tracking-[0.15em] text-slate-500">{group.title}</p>
-      <div className="space-y-1">{group.items.map(item => {
+      <p className="mb-2 px-3 text-[11px] font-medium text-slate-500">{group.title}</p>
+      <div className="space-y-0.5">{group.items.map(item => {
         const Icon = item.icon;
         const active = item.href === "/dashboard" ? pathname === "/dashboard" : pathname === item.href || pathname.startsWith(`${item.href}/`);
         const href = item.href.startsWith("/dashboard") && organization ? `${item.href}?organization=${organization}` : item.href;
-        return <Link key={item.label} href={href} className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${active ? "bg-blue-600 text-white shadow-sm" : "text-slate-400 hover:bg-slate-800 hover:text-white"}`}>
-          <Icon size={18}/><span>{item.label}</span>
+        return <Link key={item.label} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={`flex min-h-10 items-center gap-3 rounded-md px-3 py-2 text-[13px] transition-colors ${active ? "bg-[#29425a] text-white" : "text-slate-400 hover:bg-[#202d3a] hover:text-slate-100"}`}>
+          <Icon size={16} strokeWidth={1.8}/><span>{item.label}</span>
         </Link>;
       })}</div>
     </div>)}

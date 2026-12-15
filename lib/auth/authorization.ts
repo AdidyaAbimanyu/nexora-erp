@@ -19,17 +19,15 @@ function normalizeRole(value: string): OrganizationRole | null {
 export async function getOrganizationAccess(organizationId: string) {
   const user = await requireAuth();
   return withRLS(async (tx) => {
-    await tx.insert(roles).values([
-      { organizationId, name: "Owner", description: "Organization owner with full access." },
-      { organizationId, name: "Manager", description: "Manages operational modules and projects." },
-      { organizationId, name: "Member", description: "Reads operational data and updates assigned project work." },
-      { organizationId, name: "Viewer", description: "Read-only access to organization data." },
-    ]).onConflictDoNothing({ target: [roles.organizationId, roles.name] });
-
     const [membership] = await tx
-      .select({ roleName: roles.name, membershipId: memberships.id })
+      .select({
+        roleName: roles.name,
+      })
       .from(memberships)
-      .innerJoin(roles, eq(memberships.roleId, roles.id))
+      .innerJoin(roles, and(
+        eq(memberships.roleId, roles.id),
+        eq(memberships.organizationId, roles.organizationId),
+      ))
       .where(and(
         eq(memberships.organizationId, organizationId),
         eq(memberships.userId, user.id),

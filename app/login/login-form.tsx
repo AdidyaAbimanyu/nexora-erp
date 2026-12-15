@@ -29,12 +29,13 @@ export default function LoginForm() {
   }, [state.success, router]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-md space-y-6 rounded-xl border bg-white p-8 shadow-sm">
-        <div className="space-y-2 text-center">
-          <h1 className="text-2xl font-bold">Welcome Back</h1>
+    <main className="nx-auth-shell">
+      <div className="nx-auth-card">
+        <Link href="/" className="nx-wordmark nx-auth-brand"><span className="nx-mark">N</span><span>Nexora</span></Link>
+        <div className="space-y-2">
+          <h1 className="text-2xl font-bold">Sign in to Nexora</h1>
           <p className="text-sm text-gray-500">
-            Sign in to your Nexora ERP account.
+            Access your organization workspace.
           </p>
         </div>
 
@@ -81,10 +82,10 @@ export default function LoginForm() {
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={isPending}
-            className="w-full rounded-md bg-black px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+            <button
+              type="submit"
+              disabled={isPending}
+              className="nx-auth-submit"
           >
             {isPending ? "Signing in..." : "Sign In"}
           </button>
@@ -92,7 +93,7 @@ export default function LoginForm() {
 
         <p className="text-center text-sm text-gray-500">
           Don&apos;t have an account?{" "}
-          <Link href="/register" className="font-medium text-black underline">
+          <Link href="/register" className="font-medium text-[#245b91] underline-offset-4 hover:underline">
             Create account
           </Link>
         </p>

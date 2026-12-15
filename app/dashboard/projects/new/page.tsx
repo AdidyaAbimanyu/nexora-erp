@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeft } from "lucide-react";
 import { getActiveOrganization } from "@/lib/db/queries/organizations";
+import { getOrganizationAccess } from "@/lib/auth/authorization";
 import { createProjectAction } from "@/lib/actions/projects";
 import { Button } from "@/components/ui/button";
 
@@ -11,6 +12,8 @@ export default async function NewProjectPage({searchParams}:{searchParams:Promis
   await connection(); const p=await searchParams;
   if(!p.organization) redirect("/dashboard");
   const org=await getActiveOrganization(p.organization); if(!org) redirect("/dashboard");
+  const access=await getOrganizationAccess(org.id);
+  if(access.role!=="owner"&&access.role!=="manager") redirect(`/dashboard/projects?organization=${org.slug}`);
   return <div className="mx-auto max-w-4xl space-y-6 p-6 lg:p-8">
     <Link href={`/dashboard/projects?organization=${org.slug}`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4"/>Back to Projects</Link>
     <div><p className="text-sm text-muted-foreground">Project Management / New Project</p><h1 className="text-2xl font-semibold">Create Project</h1><p className="text-sm text-muted-foreground">Set up a project for {org.name}.</p></div>

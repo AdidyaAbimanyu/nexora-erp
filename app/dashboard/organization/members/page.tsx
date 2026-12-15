@@ -32,7 +32,10 @@ export default async function OrganizationMembersPage({
       joinedAt: memberships.joinedAt,
     })
     .from(memberships)
-    .innerJoin(roles, eq(memberships.roleId, roles.id))
+    .innerJoin(roles, and(
+      eq(memberships.roleId, roles.id),
+      eq(memberships.organizationId, roles.organizationId),
+    ))
     .leftJoin(users, eq(memberships.userId, users.id))
     .where(and(
       eq(memberships.organizationId, organization.id),
