@@ -14,7 +14,7 @@ const navigation = [
     { label: "Inventory", icon: Boxes, href: "/dashboard/inventory" },
     { label: "Products", icon: Package, href: "/products" },
     { label: "Procurement", icon: ShoppingCart, href: "/dashboard/procurement" },
-    { label: "Projects", icon: FolderKanban, href: "/projects" },
+    { label: "Projects", icon: FolderKanban, href: "/dashboard/projects" },
   ]},
   { title: "FINANCE", items: [
     { label: "Finance Overview", icon: Wallet, href: "/dashboard/finance" },
