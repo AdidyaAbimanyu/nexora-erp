@@ -3,12 +3,21 @@ import { getActiveOrganization } from "@/lib/db/queries/organizations";
 import { getAnalyticsData } from "@/lib/db/queries/analytics";
 
 function csvCell(value: unknown) {
-  const text = String(value ?? "");
+  let text = String(value ?? "");
+
+  // Prevent spreadsheet formula execution from user-controlled text fields.
+  if (typeof value === "string" && /^[\u0000-\u0020]*[=+\-@]/.test(text)) {
+    text = `'${text}`;
+  }
+
   return `"${text.replace(/"/g, '""')}"`;
 }
 function csvRow(values: unknown[]) { return values.map(csvCell).join(","); }
 function validDate(value: string | null): value is string {
-  return !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 export async function GET(request: NextRequest) {

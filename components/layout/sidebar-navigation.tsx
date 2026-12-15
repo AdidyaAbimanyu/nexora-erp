@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { LayoutDashboard, Users, Building2, Package, ShoppingCart, Wallet, FolderKanban, Boxes, ClipboardList, ReceiptText, BookOpen, CalendarDays, FileText, CreditCard, BarChart3 } from "lucide-react";
+import { LayoutDashboard, Users, Building2, Package, ShoppingCart, Wallet, FolderKanban, Boxes, ClipboardList, ReceiptText, BookOpen, CalendarDays, FileText, CreditCard, BarChart3, ShieldCheck } from "lucide-react";
 
 const navigation = [
   { title: "OVERVIEW", items: [{ label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" }] },
   { title: "ORGANIZATION", items: [
     { label: "Employees", icon: Users, href: "/dashboard/employees" },
+    { label: "Members & Access", icon: ShieldCheck, href: "/dashboard/organization/members" },
     { label: "Departments", icon: Building2, href: "/dashboard/departments" },
   ]},
   { title: "OPERATIONS", items: [

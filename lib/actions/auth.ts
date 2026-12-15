@@ -61,8 +61,8 @@ export async function registerAction(
     });
 
     return {
-        success: false,
-        message: error.message,
+      success: false,
+      message: "Registrasi tidak dapat diproses. Periksa data Anda atau coba lagi nanti.",
     };
     }
 

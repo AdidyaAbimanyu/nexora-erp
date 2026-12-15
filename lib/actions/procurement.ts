@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 
 import { getActiveOrganization } from "@/lib/db/queries/organizations";
+import { requireOrganizationRole } from "@/lib/auth/authorization";
 import { withRLS } from "@/lib/db/with-rls";
 import {
   items,
@@ -68,6 +69,7 @@ async function resolveOrganization(slug: string) {
   if (!slug) throw new Error("Organization is required.");
   const organization = await getActiveOrganization(slug);
   if (!organization) throw new Error("Organization not found or access denied.");
+  await requireOrganizationRole(organization.id, ["owner", "manager"]);
   return organization;
 }
 

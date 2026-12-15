@@ -10,6 +10,7 @@ import { eq, and } from "drizzle-orm";
 import { withRLS } from "@/lib/db/with-rls";
 import { items } from "@/lib/db/schema";
 import { getActiveOrganization } from "@/lib/db/queries/organizations";
+import { requireOrganizationRole } from "@/lib/auth/authorization";
 
 const optionalString = z.preprocess(
   (value) => (value === "" || value === null ? null : value),
@@ -89,6 +90,7 @@ async function resolveOrganization(slug: string) {
     throw new Error("Organization not found or access denied.");
   }
 
+  await requireOrganizationRole(organization.id, ["owner", "manager"]);
   return organization;
 }
 

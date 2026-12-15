@@ -10,6 +10,7 @@ import {
   projects, projectMembers, projectMilestones, projectTasks, projectTaskComments, memberships,
 } from "@/lib/db/schema";
 import { getActiveOrganization } from "@/lib/db/queries/organizations";
+import { requireOrganizationRole, requireProjectRole, requireAssignedTaskAccess, requireTaskCommentDeleteAccess } from "@/lib/auth/authorization";
 
 async function context(slug: string) {
   if (!slug) throw new Error("Organization is required.");
@@ -66,6 +67,7 @@ export async function createProjectAction(fd: FormData) {
   });
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid project data.");
   const { organization, user } = await context(slug);
+  await requireOrganizationRole(organization.id, ["owner", "manager"]);
   const [created] = await withRLS(tx => tx.insert(projects).values({
     organizationId: organization.id, ...parsed.data, description: parsed.data.description || null,
     createdBy: user.id,
@@ -84,6 +86,7 @@ export async function updateProjectAction(fd: FormData) {
   });
   if (!z.string().uuid().safeParse(projectId).success || !parsed.success) throw new Error(parsed.success ? "Invalid project." : parsed.error.issues[0]?.message ?? "Invalid project.");
   const { organization } = await context(slug);
+  await requireProjectRole(organization.id, projectId, ["manager"]);
   await withRLS(async tx => {
     const result = await tx.update(projects).set({
       ...parsed.data, description: parsed.data.description || null, updatedAt: new Date(),
@@ -97,6 +100,7 @@ export async function updateProjectAction(fd: FormData) {
 export async function deleteProjectAction(fd: FormData) {
   const slug=val(fd,"organization"), projectId=val(fd,"projectId");
   const {organization}=await context(slug);
+  await requireOrganizationRole(organization.id, ["owner", "manager"]);
   const result=await withRLS(tx=>tx.delete(projects).where(and(eq(projects.id,projectId),eq(projects.organizationId,organization.id))).returning({id:projects.id}));
   if (!result.length) throw new Error("Project not found.");
   revalidatePath("/dashboard/projects");
@@ -107,6 +111,7 @@ export async function addProjectMemberAction(fd: FormData) {
   const slug=val(fd,"organization"), projectId=val(fd,"projectId"), userId=val(fd,"userId"), role=val(fd,"role");
   if (!z.string().uuid().safeParse(userId).success || !["manager","member","viewer"].includes(role)) throw new Error("Select a valid member and role.");
   const {organization}=await context(slug);
+  await requireProjectRole(organization.id, projectId, ["manager"]);
   await withRLS(async tx=>{
     const [member]=await tx.select({userId:memberships.userId}).from(memberships).where(and(
       eq(memberships.organizationId,organization.id),eq(memberships.userId,userId),eq(memberships.status,"active")
@@ -119,6 +124,7 @@ export async function addProjectMemberAction(fd: FormData) {
 export async function removeProjectMemberAction(fd: FormData) {
   const slug=val(fd,"organization"), projectId=val(fd,"projectId"), memberId=val(fd,"memberId");
   const {organization}=await context(slug);
+  await requireProjectRole(organization.id, projectId, ["manager"]);
   await withRLS(tx=>tx.delete(projectMembers).where(and(eq(projectMembers.id,memberId),eq(projectMembers.projectId,projectId),eq(projectMembers.organizationId,organization.id))));
   await refresh(slug,projectId);
 }
@@ -129,6 +135,7 @@ export async function createMilestoneAction(fd: FormData) {
   const status=val(fd,"status") || "pending";
   if(name.length<2 || name.length>255 || !["pending","in_progress","completed","cancelled"].includes(status) || (dueDate && !z.string().date().safeParse(dueDate).success)) throw new Error("Invalid milestone data.");
   const {organization,user}=await context(slug);
+  await requireProjectRole(organization.id, projectId, ["manager"]);
   await withRLS(tx=>tx.insert(projectMilestones).values({
     organizationId:organization.id,projectId,name,dueDate,description:description||null,status,
     createdBy:user.id,completedAt:status==="completed"?new Date():null,
@@ -140,6 +147,7 @@ export async function updateMilestoneAction(fd: FormData) {
   const status=val(fd,"status"), dueDate=val(fd,"dueDate")||null, name=val(fd,"name").trim();
   if(name.length<2 || !["pending","in_progress","completed","cancelled"].includes(status) || (dueDate && !z.string().date().safeParse(dueDate).success)) throw new Error("Invalid milestone data.");
   const {organization}=await context(slug);
+  await requireProjectRole(organization.id, projectId, ["manager"]);
   await withRLS(tx=>tx.update(projectMilestones).set({name,status,dueDate,description:val(fd,"description").trim()||null,completedAt:status==="completed"?new Date():null,updatedAt:new Date()}).where(and(
     eq(projectMilestones.id,milestoneId),eq(projectMilestones.projectId,projectId),eq(projectMilestones.organizationId,organization.id)
   )));
@@ -148,6 +156,7 @@ export async function updateMilestoneAction(fd: FormData) {
 export async function deleteMilestoneAction(fd: FormData) {
   const slug=val(fd,"organization"), projectId=val(fd,"projectId"), milestoneId=val(fd,"milestoneId");
   const {organization}=await context(slug);
+  await requireProjectRole(organization.id, projectId, ["manager"]);
   await withRLS(tx=>tx.delete(projectMilestones).where(and(eq(projectMilestones.id,milestoneId),eq(projectMilestones.projectId,projectId),eq(projectMilestones.organizationId,organization.id))));
   await refresh(slug,projectId);
 }
@@ -161,6 +170,10 @@ export async function createProjectTaskAction(fd: FormData) {
   });
   if(!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid task data.");
   const {organization,user}=await context(slug);
+  const projectAccess = await requireProjectRole(organization.id, projectId, ["manager", "member"]);
+  if (projectAccess.projectRole === "member" && parsed.data.assignedTo !== user.id) {
+    throw new Error("Members can only create tasks assigned to themselves.");
+  }
   await withRLS(async tx=>{
     if(parsed.data.assignedTo) {
       const [member]=await tx.select({userId:memberships.userId}).from(memberships).where(and(eq(memberships.organizationId,organization.id),eq(memberships.userId,parsed.data.assignedTo),eq(memberships.status,"active"))).limit(1);
@@ -196,6 +209,10 @@ export async function updateProjectTaskAction(fd: FormData) {
   });
   if(!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid task data.");
   const {organization}=await context(slug);
+  const taskAccess = await requireAssignedTaskAccess(organization.id, projectId, taskId);
+  if (taskAccess.projectRole === "member" && parsed.data.assignedTo !== taskAccess.userId) {
+    throw new Error("Members cannot reassign their tasks to another user.");
+  }
   await withRLS(async tx=>{
     if(parsed.data.assignedTo) {
       const [member]=await tx.select({userId:memberships.userId}).from(memberships).where(and(eq(memberships.organizationId,organization.id),eq(memberships.userId,parsed.data.assignedTo),eq(memberships.status,"active"))).limit(1);
@@ -213,6 +230,7 @@ export async function updateProjectTaskAction(fd: FormData) {
 export async function deleteProjectTaskAction(fd: FormData) {
   const slug=val(fd,"organization"), projectId=val(fd,"projectId"), taskId=val(fd,"taskId");
   const {organization}=await context(slug);
+  await requireProjectRole(organization.id, projectId, ["manager"]);
   await withRLS(async tx=>{
     await tx.delete(projectTasks).where(and(eq(projectTasks.id,taskId),eq(projectTasks.projectId,projectId),eq(projectTasks.organizationId,organization.id)));
     await updateProjectProgress(tx,organization.id,projectId);
@@ -232,6 +250,7 @@ export async function createTaskCommentAction(fd: FormData) {
   const slug=val(fd,"organization"), projectId=val(fd,"projectId"), taskId=val(fd,"taskId"), comment=val(fd,"comment").trim();
   if(!comment || comment.length>5000) throw new Error("Comment must contain 1–5000 characters.");
   const {organization,user}=await context(slug);
+  await requireAssignedTaskAccess(organization.id, projectId, taskId);
   await withRLS(async tx=>{
     const [task]=await tx.select({id:projectTasks.id}).from(projectTasks).where(and(
       eq(projectTasks.id,taskId),eq(projectTasks.projectId,projectId),eq(projectTasks.organizationId,organization.id)
@@ -244,6 +263,7 @@ export async function createTaskCommentAction(fd: FormData) {
 export async function deleteTaskCommentAction(fd: FormData) {
   const slug=val(fd,"organization"), projectId=val(fd,"projectId"), commentId=val(fd,"commentId");
   const {organization}=await context(slug);
+  await requireTaskCommentDeleteAccess(organization.id, projectId, commentId);
   await withRLS(tx=>tx.delete(projectTaskComments).where(and(eq(projectTaskComments.id,commentId),eq(projectTaskComments.organizationId,organization.id))));
   await refresh(slug,projectId);
 }
